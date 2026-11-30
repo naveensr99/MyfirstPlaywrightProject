@@ -14,9 +14,9 @@ const config=(
  //by default there will be an wait of 30seconds
  // we are adding this explicitly if we need more the 30s of wait 
   //explicitly defining the waits 
-  timeout : 40*1000,
+  timeout : 100*1000,
   expect:{
-    timeout: 40*1000,
+    timeout: 100*1000,
   },
 
   reporter  : 'html',

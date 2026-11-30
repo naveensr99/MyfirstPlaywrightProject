@@ -1,9 +1,8 @@
-import { test, expect } from '@playwright/test';
+require('ts-node/register');
+const { test, expect } = require('@playwright/test');
+const { getItemNumber } = require('../db.ts');
 
-
-
-test('simple WMS test', async ({browser}) => {
-
+async function preRequisite({browser}) { 
     const context = await browser.newContext();
     const page = await context.newPage();
 
@@ -11,56 +10,49 @@ test('simple WMS test', async ({browser}) => {
     const password = page.locator("[placeholder='Password']");
 
     const LoginBtn=page.locator("[data-hj-test-id='actionButton']");
-
-    
-    const menuSearchTxtBox=page.locator("[data-hj-test-id='menuSearchTextBox']");
-
-    const menuToggle=page.locator('#menuButtonToggle');
-
-    const InventoryMenu=page.getByText('Supply Chain Advantage');
-
-    const kMotionAdvnatageDashboard=page.getByText('K.Motion Advantage Dashboard');
-
-
-    const shippingBtn=page.getByText('Shipping');
-
-    git checkout -b new-branch-name
-   
-
-
     
     await page.goto('https://eclwatestweb.koerbercloud.com/core/Default.html');
-    await username.fill('AUSERM24');
+    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
+    await username.fill('AUSERM12');
     await password.fill('HIGHSCORE');
     await LoginBtn.click();
+    await page.locator('#menuButtonToggle').waitFor({ state: 'visible' });
+    
+    return page;
+}
 
-    const pageTitle=await page.title();
+test('simple WMS test', async ({browser}) => {
+    const itemNumber = await getItemNumber();
+    const page = await preRequisite({browser});
 
-    console.log(pageTitle);
-
-    //Ecolab - Test
-    await expect(page).toHaveTitle(pageTitle);
-    await page.screenshot({path: 'screenshot.png'});
+    const menuToggle = page.locator('#menuButtonToggle');
+    const menuSearchTextBox = page.locator("[data-hj-test-id='menuSearchTextBox']");
 
     await menuToggle.click();
+    await menuSearchTextBox.fill('Inventory Report');
+    await page.getByText('Inventory Report', { exact: true }).click();
 
-    await menuSearchTxtBox.fill('Outbound order');
-    await InventoryMenu.click();
-    await kMotionAdvnatageDashboard.click();
+    const itemNumberLabel = page.getByText('Item Number', { exact: true });
+    console.log('Item Number label:', await itemNumberLabel.evaluate(element => ({
+        tag: element.tagName,
+        html: element.outerHTML,
+        parent: element.parentElement.outerHTML,
+        inputs: Array.from(document.querySelectorAll('input')).map(input => ({
+            id: input.id,
+            name: input.name,
+            placeholder: input.placeholder,
+            ariaLabel: input.getAttribute('aria-label')
+        }))
+    })));
 
-    await shippingBtn.click();
-
-    await page.getByText('Outbound Orders').click();
-
-
-
-
-
-
-    await page.pause();
-
-
-
-
-
+    const itemNumberInput = page
+        .getByText('Item Number', { exact: true })
+        .locator('xpath=../following-sibling::*')
+        .getByRole('textbox');
+    if (await itemNumberInput.count() === 0) {
+        throw new Error('Could not locate the Item Number input');
+    }
+    await itemNumberInput.fill(itemNumber);
+    await expect(itemNumberInput).toHaveValue(itemNumber);
 });
