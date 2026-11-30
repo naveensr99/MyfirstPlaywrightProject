@@ -13,18 +13,37 @@ const config = {
 
 
 
-async function testConnection() {
+export async function getItemNumber(): Promise<string> {
+ let pool: Awaited<ReturnType<typeof sql.connect>> | undefined;
  try {
-   const pool = await sql.connect(config);
-   console.log('✅ Database Connected Successfully');
+   pool = await sql.connect(config);
    const result = await pool
      .request()
-     .query('SELECT top 10 * from t_stored_item');
-   console.log(result.recordset);
-   await pool.close();
+     .query("SELECT top 1 item_number from t_stored_item where wh_id='US21'");
+   const itemNumber = result.recordset[0]?.item_number;
+   if (itemNumber === undefined || itemNumber === null || itemNumber === '') {
+     throw new Error("No item_number found for warehouse 'US21'");
+   }
+   return String(itemNumber);
+ } finally {
+   if (pool) {
+     await pool.close();
+   }
+ }
+}
+
+async function testConnection() {
+ try {
+   const itemNumber = await getItemNumber();
+   console.log('✅ Database Connected Successfully');
+   console.log([{ item_number: itemNumber }]);
  } catch (error) {
    console.error('❌ Database Connection Failed');
    console.error(error);
+   process.exitCode = 1;
  }
 }
-testConnection();
+
+if (require.main === module) {
+ void testConnection();
+}
